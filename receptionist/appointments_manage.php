@@ -1,18 +1,166 @@
 <?php 
-// ... (PHP logic remains unchanged above this line) ...
+$page_title = "Appointment Management";
+// Include necessary files and enforce access control
+require_once '../config/functions.php';
+require_once '../db_connect.php';
 
-// --- IV. HTML Output ---
+// Check if user is logged in and has access (Admin OR Receptionist)
+check_login();
+if ($_SESSION['role'] !== 'admin' && $_SESSION['role'] !== 'receptionist') {
+    header("Location: ../dashboard.php?error=Unauthorized Access");
+    exit();
+}
+
+$message = '';
+
+// --- I. Handle Form Submissions & Actions (unchanged) ---
+
+// A. Handle 'action' links (e.g., complete appointment)
+if (isset($_GET['action']) && isset($_GET['id'])) {
+    $action = $_GET['action'];
+    $app_id = $_GET['id'];
+
+    if ($action === 'complete' && is_numeric($app_id)) {
+        // Update appointment status to 'Completed'
+        $sql = "UPDATE appointments SET status = 'Completed' WHERE app_id = ?";
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("i", $app_id);
+        if ($stmt->execute()) {
+            $message = '<p class="success-message">Appointment marked as completed.</p>';
+        } else {
+            $message = '<p class="error-message">Error updating appointment status.</p>';
+        }
+        $stmt->close();
+    }
+    // Redirect to clean the URL
+    header("Location: appointments_manage.php");
+    exit();
+}
+
+// B. Handle POST requests (Booking or Payment)
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    // Check which form was submitted
+    $form_type = $_POST['form_type'] ?? 'booking';
+
+    if ($form_type === 'booking') {
+        // --- Handle New Appointment Booking ---
+        $client_id = $_POST['client_id'];
+        $staff_id = $_POST['staff_id'];
+        $service_id = $_POST['service_id'];
+        $app_date = $_POST['app_date'];
+        $app_time = $_POST['app_time'];
+
+        // Combine date and time for a full DATETIME value
+        $start_time = $app_date . ' ' . $app_time;
+
+        // Fetch service details (duration and price)
+        $stmt_service = $conn->prepare("SELECT duration_minutes, price FROM services WHERE service_id = ?");
+        $stmt_service->bind_param("i", $service_id);
+        $stmt_service->execute();
+        $result_service = $stmt_service->get_result();
+        $service_details = $result_service->fetch_assoc();
+        $stmt_service->close();
+
+        $duration = $service_details['duration_minutes'] ?? 60; // Default to 60 mins if not found
+        $price = $service_details['price'] ?? 0.00; // Default to 0 if not found
+
+        // Calculate end_time
+        $end_time = date('Y-m-d H:i:s', strtotime("$start_time +$duration minutes"));
+
+        // Insert into appointments table
+        $sql = "INSERT INTO appointments (client_id, staff_id, service_id, price, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?, 'Booked')";
+        $stmt = $conn->prepare($sql);
+        // *** FIX HERE: Changed "iiidsss" to "iiidss" ***
+        $stmt->bind_param("iiidss", $client_id, $staff_id, $service_id, $price, $start_time, $end_time);
+        if ($stmt->execute()) {
+            $message = '<p class="success-message">New appointment booked successfully.</p>';
+        } else {
+            $message = '<p class="error-message">Error booking appointment: ' . $conn->error . '</p>';
+        }
+        $stmt->close();
+
+    } elseif ($form_type === 'payment') {
+        // --- Handle Payment Processing ---
+        $app_id = $_POST['app_id'];
+        $amount_paid = $_POST['amount_paid'];
+        $payment_method = $_POST['payment_method'];
+        $invoice_number = 'INV-' . $app_id . '-' . time(); // Generate a simple unique invoice number
+
+        // Insert into payments table
+        $sql = "INSERT INTO payments (app_id, amount, payment_method, invoice_number, payment_date) VALUES (?, ?, ?, ?, NOW())";
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("idss", $app_id, $amount_paid, $payment_method, $invoice_number);
+
+        if ($stmt->execute()) {
+            $message = '<p class="success-message">Payment recorded successfully.</p>';
+        } else {
+            $message = '<p class="error-message">Error recording payment: ' . $conn->error . '</p>';
+        }
+        $stmt->close();
+    }
+}
+
+// --- II. Fetch Data for Dropdowns ---
+
+// Fetch Clients
+$clients = [];
+$client_result = $conn->query("SELECT client_id, name, phone FROM clients ORDER BY name ASC");
+if ($client_result) {
+    $clients = $client_result->fetch_all(MYSQLI_ASSOC);
+}
+
+// Fetch Staff (Stylists)
+$staff = [];
+// *** CHANGE 1: JOIN users table on user_id and use u.username ***
+$staff_result = $conn->query("
+    SELECT 
+        s.staff_id, 
+        u.username AS name 
+    FROM staff s
+    JOIN users u ON s.user_id = u.user_id
+    ORDER BY u.username ASC
+");
+if ($staff_result) {
+    $staff = $staff_result->fetch_all(MYSQLI_ASSOC);
+}
+
+// Fetch Services
+$services = [];
+$service_result = $conn->query("SELECT service_id, name, price, duration_minutes FROM services ORDER BY name ASC");
+if ($service_result) {
+    $services = $service_result->fetch_all(MYSQLI_ASSOC);
+}
+
+// --- III. Fetch Appointments for List View ---
+$appointments = [];
+// *** CHANGE 2: Add JOIN to users table (u) and select u.username ***
+$sql = "SELECT 
+            a.app_id, a.start_time, a.end_time, a.status,
+            c.name AS client_name,
+            u.username AS staff_name,  -- Use username from users table
+            s.name AS service_name, a.price,
+            p.payment_id, p.invoice_number
+        FROM appointments a
+        JOIN clients c ON a.client_id = c.client_id
+        JOIN staff st ON a.staff_id = st.staff_id
+        JOIN users u ON st.user_id = u.user_id  -- New join added here
+        JOIN services s ON a.service_id = s.service_id
+        LEFT JOIN payments p ON a.app_id = p.app_id
+        ORDER BY a.start_time DESC
+        LIMIT 50"; // Limit to recent 50 to avoid performance issues
+
+$result = $conn->query($sql);
+if ($result) {
+    $appointments = $result->fetch_all(MYSQLI_ASSOC);
+}
+
+// --- IV. HTML Output (unchanged) ---
 include '../template/header.php';
 
 // Style the message with Bootstrap alerts
 if (!empty($message)) {
-    // Determine alert type based on message content
-    $alert_type = (strpos($message, 'success-message') !== false) ? 'alert-success' : 'alert-danger';
-    
-    // Clean up the inner message text for the alert box
-    $clean_message = str_replace(['<p class="success-message">', '<p class="error-message">', '</p>', '', '*'], '', $message);
-    
-    echo '<div class="alert ' . $alert_type . '" role="alert">' . $clean_message . '</div>';
+    $alert_type = (strpos($message, 'success') !== false) ? 'alert-success' : 'alert-danger';
+    echo '<div class="alert ' . $alert_type . '" role="alert">' . strip_tags($message) . '</div>';
 }
 ?>
 
@@ -42,7 +190,7 @@ if (!empty($message)) {
                     <select id="staff_id" name="staff_id" class="form-select" required>
                         <option value="">-- Select Stylist --</option>
                         <?php foreach ($staff as $st): ?>
-                            <option value="<?php echo $st['staff_id']; ?>"><?php echo htmlspecialchars($st['username']); ?></option>
+                            <option value="<?php echo $st['staff_id']; ?>"><?php echo htmlspecialchars($st['name']); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
