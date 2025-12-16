@@ -108,8 +108,6 @@ $user_role = $_SESSION['role'] ?? null;
 
             <div class="collapse navbar-collapse order-lg-2" id="navbarResponsive">
                 <ul class="navbar-nav ms-auto my-2 my-lg-0">
-                    <li class="nav-item"><a class="nav-link" href="<?php echo $base_path; ?>dashboard.php"><i class="bi-speedometer2"></i> Dashboard</a></li>
-
                     <?php if ($user_role): ?>
                         
                         <?php if ($user_role === 'stylist'): ?>

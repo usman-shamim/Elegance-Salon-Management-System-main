@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 29, 2025 at 08:38 AM
+-- Generation Time: Dec 07, 2025 at 12:07 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -32,6 +32,7 @@ CREATE TABLE `appointments` (
   `client_id` int(11) NOT NULL,
   `staff_id` int(11) NOT NULL,
   `service_id` int(11) NOT NULL,
+  `price` decimal(10,2) NOT NULL DEFAULT 0.00,
   `start_time` datetime NOT NULL,
   `end_time` datetime NOT NULL,
   `status` enum('Booked','Confirmed','Cancelled','Completed') NOT NULL DEFAULT 'Booked',
@@ -42,8 +43,10 @@ CREATE TABLE `appointments` (
 -- Dumping data for table `appointments`
 --
 
-INSERT INTO `appointments` (`app_id`, `client_id`, `staff_id`, `service_id`, `start_time`, `end_time`, `status`, `booking_date`) VALUES
-(1, 4, 1, 2, '2025-12-01 15:30:00', '2025-12-01 16:15:00', 'Booked', '2025-11-29 07:35:59');
+INSERT INTO `appointments` (`app_id`, `client_id`, `staff_id`, `service_id`, `price`, `start_time`, `end_time`, `status`, `booking_date`) VALUES
+(2, 1, 1, 1, 50.00, '2025-12-07 19:30:00', '2025-12-07 20:30:00', 'Booked', '2025-12-07 10:28:45'),
+(3, 5, 1, 3, 0.00, '2025-12-07 13:30:00', '2025-12-07 14:45:00', 'Booked', '2025-12-07 10:49:00'),
+(4, 1, 1, 1, 50.00, '2025-12-09 17:30:00', '2025-12-09 18:30:00', 'Booked', '2025-12-07 10:51:10');
 
 -- --------------------------------------------------------
 
@@ -68,7 +71,8 @@ INSERT INTO `clients` (`client_id`, `name`, `phone`, `email`, `preferences`, `cr
 (1, 'Mia Khalo', '5553030', 'mia.khalo@test.com', NULL, '2025-11-29 07:33:12'),
 (2, 'Oliver Queen', '5554040', 'oliver.q@test.com', NULL, '2025-11-29 07:33:12'),
 (3, 'Cancelled Client', '5555555', 'cancel@test.com', NULL, '2025-11-29 07:33:12'),
-(4, 'usman', '03322029294', 'usman@gmail.com', NULL, '2025-11-29 07:35:59');
+(4, 'usman', '03322029294', 'usman@gmail.com', NULL, '2025-11-29 07:35:59'),
+(5, 'usman', '03357258673', 'usman2007.ap@gmail.com', NULL, '2025-12-07 10:48:28');
 
 -- --------------------------------------------------------
 
@@ -178,7 +182,8 @@ CREATE TABLE `services` (
 INSERT INTO `services` (`service_id`, `name`, `description`, `duration_minutes`, `price`, `is_active`) VALUES
 (1, 'Haircut & Style', 'Professional wash, cut, and blow dry.', 60, 50.00, 1),
 (2, 'Manicure', 'Nail shaping, cuticle care, and polish.', 45, 30.00, 1),
-(3, 'Deep Tissue Facial', 'Cleansing, exfoliation, and mask.', 75, 85.00, 1);
+(3, 'Deep Tissue Facial', 'Cleansing, exfoliation, and mask.', 75, 85.00, 1),
+(4, 'Pedicure', 'A general term for treatments and hygiene practices for the feet.', 30, 200.00, 1);
 
 -- --------------------------------------------------------
 
@@ -259,9 +264,7 @@ INSERT INTO `users` (`user_id`, `username`, `password_hash`, `email`, `role`, `i
 (1, 'admin', '$2y$10$n0l3HINTgAcCAJoTGu1N2ObO9rKWUDARKhNo6mEqrJRHmh.Q3jKAi', 'admin@salon.com', 'admin', 1, '2025-11-29 06:57:35'),
 (2, 'stylist_anna', '$2y$10$n0l3HINTgAcCAJoTGu1N2ObO9rKWUDARKhNo6mEqrJRHmh.Q3jKAi', 'anna@salon.com', 'stylist', 1, '2025-11-29 06:57:35'),
 (8, 'admin_sue', '$2y$10$QJk2oH3NWHaKfy9RQay84eK4XJ7t/.jg4kihFUKvPDakkm5REN3B2', 'sue.a@elegancesalon.com', 'admin', 1, '2025-11-29 07:14:26'),
-(9, 'recept_liz', '$2y$10$QJk2oH3NWHaKfy9RQay84eK4XJ7t/.jg4kihFUKvPDakkm5REN3B2', 'liz.r@elegancesalon.com', 'receptionist', 1, '2025-11-29 07:14:26'),
-(10, 'stylist_max', '$2y$10$QJk2oH3NWHaKfy9RQay84eK4XJ7t/.jg4kihFUKvPDakkm5REN3B2', 'max.s@elegancesalon.com', 'stylist', 1, '2025-11-29 07:14:26'),
-(11, 'stylist_chris', '$2y$10$QJk2oH3NWHaKfy9RQay84eK4XJ7t/.jg4kihFUKvPDakkm5REN3B2', 'chris.s@elegancesalon.com', 'stylist', 1, '2025-11-29 07:14:26');
+(9, 'recept_liz', '$2y$10$QJk2oH3NWHaKfy9RQay84eK4XJ7t/.jg4kihFUKvPDakkm5REN3B2', 'liz.r@elegancesalon.com', 'receptionist', 1, '2025-11-29 07:14:26');
 
 --
 -- Indexes for dumped tables
@@ -363,13 +366,13 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `appointments`
 --
 ALTER TABLE `appointments`
-  MODIFY `app_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `app_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `clients`
 --
 ALTER TABLE `clients`
-  MODIFY `client_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `client_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `commissions`
@@ -405,7 +408,7 @@ ALTER TABLE `payments`
 -- AUTO_INCREMENT for table `services`
 --
 ALTER TABLE `services`
-  MODIFY `service_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `service_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `staff`

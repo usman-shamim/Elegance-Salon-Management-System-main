@@ -110,7 +110,7 @@ include 'template/header.php';
                         
                         <div class="col-md-6">
                             <p class="fw-bold mb-1"><i class="bi-envelope me-2 text-primary"></i> Email:</p>
-                            <p class="ms-4"><a href="mailto:appointments@elegancesalon.com">appointments@elegancesalon.com</a></p>
+                            <p class="ms-4"><a href="mailto:usman2007.ap@gmail.com">usman2007.ap@gmail.com</a></p>
                         </div>
                         
                         <div class="col-md-6">
@@ -150,9 +150,7 @@ include 'template/header.php';
 
             <hr class="my-5">
 
-            <h2 class="text-center display-5 fw-bolder mb-4">Send Technical Feedback</h2>
-            <p class="text-center text-muted mb-4">Use this form for **application-related issues** (bugs, suggestions, or features for the system).</p>
-            
+            <h2 class="text-center display-5 fw-bolder mb-4">Send Feedback</h2>            
             <div class="card shadow-sm p-4 mb-5">
                  <form action="developer_contact.php" method="post"> 
                     <input type="text" name="username" placeholder="Enter your name" required class="form-control mb-3">
@@ -166,7 +164,7 @@ include 'template/header.php';
                     </select>
                     <textarea name="message" placeholder="Describe the issue or suggestion in detail..." required cols="30" rows="6" class="form-control mb-3"></textarea>
                     <div class="d-grid gap-2">
-                        <button type="submit" name="sendBtn" class="btn btn-dark btn-lg">Send Technical Feedback</button>
+                        <button type="submit" name="sendBtn" class="btn btn-dark btn-lg">Send Feedback</button>
                     </div>
                 </form>
             </div>
